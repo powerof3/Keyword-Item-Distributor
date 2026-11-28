@@ -3,15 +3,11 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 
-#include <functional>
-#include <ranges>
-#include <unordered_set>
-
 #include <fmt/format.h>
 
 #include "RE/Skyrim.h"
 #include "REX/REX.h"
-
+#include "SKSE/SKSE.h"
 
 #include <MergeMapperPluginAPI.h>
 #include <boost/unordered/concurrent_flat_map.hpp>
@@ -41,6 +37,7 @@ namespace EDID = clib_util::editorID;
 
 using namespace std::literals;
 using namespace STR::literals;
+using namespace RE::literals;
 
 // for visting variants
 template <class... Ts>
