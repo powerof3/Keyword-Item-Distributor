@@ -29,9 +29,9 @@ namespace INI
 	};
 	using DataVec = std::vector<Data>;
 
-	inline std::map<DISTRIBUTION::TYPE, DataVec> INIs{};
-
 	std::pair<bool, bool> GetConfigs();
 	bool                  ShowOldFolderWarning(std::string_view a_mod, std::string_view a_folder, std::string_view a_suffix);
+
+	inline std::map<DISTRIBUTION::TYPE, DataVec> INIs{};
 }
 using INIDataVec = INI::DataVec;

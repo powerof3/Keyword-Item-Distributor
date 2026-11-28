@@ -75,8 +75,6 @@ namespace INI
 
 		REX::INFO("{} matching inis found", configs.size());
 
-		std::ranges::sort(configs);
-
 		bool shouldLogErrors{ false };
 
 		for (auto& path : configs) {

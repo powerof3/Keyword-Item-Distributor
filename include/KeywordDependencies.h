@@ -31,7 +31,7 @@ namespace Keyword
 						return false;
 					}
 				}
-				return a->GetFormEditorID() < b->GetFormEditorID();
+				return std::string_view{ a->GetFormEditorID() } < std::string_view{ b->GetFormEditorID() };
 			}
 
 			[[nodiscard]] std::int32_t getIndex(const Keyword& kwd) const
