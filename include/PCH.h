@@ -26,11 +26,8 @@
 #undef ERROR
 #undef MAX_PATH
 
-#include "LogBuffer.h"
-
 #define DLLEXPORT __declspec(dllexport)
 
-namespace buffered_logger = LogBuffer;
 namespace distribution = clib_util::distribution;
 namespace STR = REX::STR;
 namespace EDID = clib_util::editorID;
@@ -161,6 +158,15 @@ inline bool icontains_fast(std::string_view a_str, std::string_view a_substr)
 	};
 	return std::ranges::search(a_str, a_substr, {}, ascii_lower, ascii_lower).begin() != a_str.end();
 }
+
+template <typename Container>
+inline void free_container(Container& container)
+{
+	Container().swap(container);
+}
+
+#include "LogBuffer.h"
+namespace buffered_logger = LogBuffer;
 
 #include "Cache.h"
 #include "Defs.h"

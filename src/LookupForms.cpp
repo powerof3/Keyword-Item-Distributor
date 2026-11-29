@@ -83,7 +83,7 @@ namespace Forms
 		INI::INIs.clear();
 
 		// clear dependencies map
-		allKeywords.clear();
+		free_container(allKeywords);
 
 		filter::skipLog.clear();
 		filter::skipLog.shrink_to_fit();

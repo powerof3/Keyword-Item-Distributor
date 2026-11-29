@@ -61,7 +61,7 @@ namespace LogBuffer
 	/// Clears already buffered messages to allow them to be logged once again.
 	inline void clear()
 	{
-		buffer.clear();
+		free_container(buffer);
 	}
 
 	MAKE_BUFFERED_LOG(trace, Trace);
