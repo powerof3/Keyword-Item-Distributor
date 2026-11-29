@@ -8,9 +8,6 @@ namespace Keyword
 	{
 		Data(RE::BGSKeyword* a_keyword, DistributableCriteria a_criteria);
 
-		Data(const Data& a_other);
-		Data(Data&& a_other);
-
 		bool operator==(const Data& a_rhs) const;
 
 		// members
@@ -19,7 +16,13 @@ namespace Keyword
 	};
 
 	using DataVec = std::vector<Data>;
-	using DistributedFormMap = ConcurrentMap<RE::BGSKeyword*, std::vector<RE::TESForm*>>;
+	
+	struct DistributedForms
+	{
+		std::size_t               count{ 0 };
+		std::vector<RE::TESForm*> forms{};  // for verbose logging
+	};
+	using DistributedFormMap = ConcurrentMap<RE::BGSKeyword*, DistributedForms>;
 
 	template <class T>
 	class Distributable
@@ -193,7 +196,7 @@ void Keyword::Distributable<T>::LookupForms()
 		DistributableCriteria criteria(iniData.criteria);
 
 		if (!filter::skipLog.empty()) {		
-			REX::INFO("\t\t[{}] {} [{}]", iniData.path, iniData.rawForm.to_string(), entryIdx);
+			REX::INFO("\t\t[{}] {} [{}]", *iniData.path, iniData.rawForm.to_string(), entryIdx);
 			for (const auto& msg : filter::skipLog) {
 				REX::WARN("\t\t\t{}", msg);
 			}

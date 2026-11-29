@@ -268,7 +268,7 @@ bool ItemData::ContainsStringFilter(const std::string& a_str, StringType a_strin
 
 	auto check_keywords = [&](const auto& kywds) {
 		for (const auto& kywd : kywds) {
-			if (kywd && kywd->formEditorID.contains(a_str)) {
+			if (kywd && icontains_fast(kywd->formEditorID, a_str)) {
 				return true;
 			}
 		}

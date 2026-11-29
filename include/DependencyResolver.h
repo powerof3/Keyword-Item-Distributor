@@ -27,7 +27,7 @@ class DependencyResolver
 		/// <p>
 		///	<b>Use dependsOn() method to determine whether current node depends on another</b>.
 		///	</p>
-		std::set<Node*> dependencies{};
+		std::vector<Node*> dependencies{};
 
 		/// Flag that is used by DependencyResolver during resolution process
 		///	to detect whether given Node was already resolved.
@@ -38,57 +38,11 @@ class DependencyResolver
 		///	</p>
 		bool isResolved;
 
+		std::uint32_t visitMark{ 0 };
+
 		Node(Value value, const Comparator& comparator) :
 			value(std::move(value)), comparator(comparator), isResolved(false) {}
 		~Node() = default;
-
-		bool dependsOn(Node* const node, std::stack<Value>& path) const
-		{
-			if (dependencies.empty()) {
-				return false;
-			}
-
-			if (dependencies.contains(node)) {
-				path.push(node->value);
-				path.push(this->value);
-				return true;
-			}
-
-			if (auto nextNode = std::find_if(dependencies.begin(), dependencies.end(), [&](const auto& dependency) { return dependency->dependsOn(node, path); }); nextNode != dependencies.end()) {
-				path.push(this->value);
-				return true;
-			}
-
-			return false;
-		}
-
-		/// May throw an exception if Directed Acyclic Graph rules will be violated.
-		void addDependency(Node* node)
-		{
-			assert(node != nullptr);
-
-			if (this == node) {
-				throw SelfReferenceDependencyException(this->value);
-			}
-
-			std::stack<Value> cyclicPath;
-
-			if (node->dependsOn(this, cyclicPath)) {
-				cyclicPath.push(this->value);
-				throw CyclicDependencyException(this->value, node->value, cyclicPath);
-			}
-
-			std::stack<Value> superfluousPath;
-
-			if (this->dependsOn(node, superfluousPath)) {
-				throw SuperfluousDependencyException(this->value, node->value, superfluousPath);
-			}
-
-			if (!dependencies.emplace(node).second) {
-				// this->dependsOn(node) should always detect when duplicated dependency is added, but just to be safe.. :)
-				throw SuperfluousDependencyException(this->value, node->value, {});
-			}
-		}
 
 		bool operator==(const Node& other) const
 		{
@@ -137,6 +91,105 @@ class DependencyResolver
 		node->isResolved = true;
 	}
 
+	enum class AddResult
+	{
+		kAdded,
+		kSelfReference,
+		kCyclic,
+		kSuperfluous
+	};
+
+	std::uint32_t      visitEpoch{ 0 };
+	std::vector<Node*> searchStack{};
+
+	void newSearch()
+	{
+		if (++visitEpoch == 0) {
+			for (const auto& [value, node] : nodes) {
+				node->visitMark = 0;
+			}
+			visitEpoch = 1;
+		}
+	}
+
+	bool reaches(Node* const from, const Node* const target)
+	{
+		newSearch();
+
+		searchStack.clear();
+		searchStack.push_back(from);
+		from->visitMark = visitEpoch;
+
+		while (!searchStack.empty()) {
+			const Node* current = searchStack.back();
+			searchStack.pop_back();
+			for (const auto& dependency : current->dependencies) {
+				if (dependency == target) {
+					return true;
+				}
+				if (dependency->visitMark != visitEpoch) {
+					dependency->visitMark = visitEpoch;
+					searchStack.push_back(dependency);
+				}
+			}
+		}
+		return false;
+	}
+
+	AddResult tryAddDependency(Node* const parentNode, Node* const dependencyNode)
+	{
+		if (parentNode == dependencyNode) {
+			return AddResult::kSelfReference;
+		}
+		if (reaches(dependencyNode, parentNode)) {
+			return AddResult::kCyclic;
+		}
+		if (reaches(parentNode, dependencyNode)) {
+			return AddResult::kSuperfluous;
+		}
+		parentNode->dependencies.push_back(dependencyNode);
+		return AddResult::kAdded;
+	}
+
+	bool findPath(const Node* const from, const Node* const target, std::stack<Value>& path)
+	{
+		if (std::ranges::find(from->dependencies, target) != from->dependencies.end()) {
+			path.push(target->value);
+			path.push(from->value);
+			return true;
+		}
+		for (const auto& dependency : from->dependencies) {
+			if (dependency->visitMark == visitEpoch) {
+				continue;
+			}
+			if (findPath(dependency, target, path)) {
+				path.push(from->value);
+				return true;
+			}
+			dependency->visitMark = visitEpoch;
+		}
+		return false;
+	}
+
+	std::stack<Value> cyclicPath(Node* const parentNode, Node* const dependencyNode)
+	{
+		std::stack<Value> path;
+		newSearch();
+		findPath(dependencyNode, parentNode, path);
+		path.push(parentNode->value);
+		return path;
+	}
+
+	Node* getOrCreateNode(const Value& value)
+	{
+		if (const auto it = nodes.find(value); it != nodes.end()) {
+			return it->second;
+		}
+		const auto node = new Node(value, comparator);
+		nodes.try_emplace(value, node);
+		return node;
+	}
+
 public:
 	DependencyResolver(const Comparator comparator = Comparator()) :
 		comparator(std::move(comparator)) {}
@@ -170,48 +223,52 @@ public:
 	///	</p>
 	void addDependency(const Value& parent, const Value& dependency)
 	{
-		Node* parentNode;
-		Node* dependencyNode;
+		const auto parentNode = getOrCreateNode(parent);
+		const auto dependencyNode = getOrCreateNode(dependency);
 
-		if (const auto it = nodes.find(parent); it != nodes.end()) {
-			parentNode = it->second;
-		} else {
-			parentNode = new Node(parent, comparator);
-			nodes.try_emplace(parent, parentNode);
-		}
-
-		if (const auto it = nodes.find(dependency); it != nodes.end()) {
-			dependencyNode = it->second;
-		} else {
-			dependencyNode = new Node(dependency, comparator);
-			nodes.try_emplace(dependency, dependencyNode);
-		}
-
-		if (parentNode && dependencyNode) {
-			parentNode->addDependency(dependencyNode);
+		switch (tryAddDependency(parentNode, dependencyNode)) {
+		case AddResult::kSelfReference:
+			throw SelfReferenceDependencyException(parentNode->value);
+		case AddResult::kCyclic:
+			throw CyclicDependencyException(parent, dependency, cyclicPath(parentNode, dependencyNode));
+		case AddResult::kSuperfluous:
+			{
+				std::stack<Value> path;
+				newSearch();
+				findPath(parentNode, dependencyNode, path);
+				throw SuperfluousDependencyException(parent, dependency, path);
+			}
+		default:
+			break;
 		}
 	}
 
 	/// Wrapper function for addDependency
 	void AddDependency(const Value& lhs, const Value& rhs)
 	{
-		try {
-			addDependency(lhs, rhs);
-		} catch (SelfReferenceDependencyException& e) {
-			REX::WARN("\t\tINFO - {} is referencing itself", describe(e.current));
-		} catch (CyclicDependencyException& e) {
-			std::ostringstream os;
-			os << e.path.top();
-			auto path = e.path;
-			path.pop();
-			while (!path.empty()) {
-				os << " -> " << path.top();
+		const auto parentNode = getOrCreateNode(lhs);
+		const auto dependencyNode = getOrCreateNode(rhs);
+
+		switch (tryAddDependency(parentNode, dependencyNode)) {
+		case AddResult::kSelfReference:
+			REX::WARN("\t\tINFO - {} is referencing itself", describe(lhs));
+			break;
+		case AddResult::kCyclic:
+			{
+				auto               path = cyclicPath(parentNode, dependencyNode);
+				std::ostringstream os;
+				os << path.top();
 				path.pop();
+				while (!path.empty()) {
+					os << " -> " << path.top();
+					path.pop();
+				}
+				REX::WARN("\t\tINFO - {} and {} may depend on each other. Distribution might not work as expected. Ignore if using names as wildcards", describe(lhs), describe(rhs));
+				REX::WARN("\t\t\tFull path: {}", os.str());
 			}
-			REX::WARN("\t\tINFO - {} and {} may depend on each other. Distribution might not work as expected. Ignore if using names as wildcards", describe(e.first), describe(e.second));
-			REX::WARN("\t\t\tFull path: {}", os.str());
-		} catch (...) {
-			// we'll ignore other exceptions
+			break;
+		default:
+			break;
 		}
 	}
 
@@ -241,7 +298,11 @@ public:
 		// Sort nodes in correct order of processing.
 		std::sort(orderedNodes.begin(), orderedNodes.end(), node_less());
 
+		const auto value_less = [this](const Node* lhs, const Node* rhs) {
+			return comparator(lhs->value, rhs->value);
+		};
 		for (const auto& node : orderedNodes) {
+			std::ranges::sort(node->dependencies, value_less);
 			node->isResolved = false;
 		}
 

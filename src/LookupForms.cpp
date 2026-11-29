@@ -18,11 +18,11 @@ namespace Forms
 			for (auto& iniData : dataVec) {
 				RE::BGSKeyword* keyword = iniData.rawForm.to_keyword();
 				if (!keyword) {
-					buffered_logger::error("\t\t[{}] {} FAIL - keyword doesn't exist", iniData.path, iniData.rawForm.to_string());
+					buffered_logger::error("\t\t[{}] {} FAIL - keyword doesn't exist", *iniData.path, iniData.rawForm.to_string());
 					continue;
 				}
 				if (keyword->formEditorID.empty()) {
-					buffered_logger::error("\t\t[{}] {} FAIL - keyword editorID is empty!", iniData.path, iniData.rawForm.to_string());
+					buffered_logger::error("\t\t[{}] {} FAIL - keyword editorID is empty!", *iniData.path, iniData.rawForm.to_string());
 					continue;
 				}
 				iniData.resolvedKeyword = keyword;

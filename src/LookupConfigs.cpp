@@ -3,8 +3,8 @@
 
 namespace INI
 {
-	Data::Data(std::string& a_value, const std::string& a_path) :
-		path(a_path),
+	Data::Data(std::string& a_value, std::shared_ptr<const std::string> a_path) :
+		path(std::move(a_path)),
 		resolvedKeyword(nullptr)
 	{
 #ifdef SKYRIMVR
@@ -21,13 +21,21 @@ namespace INI
 		const auto size = sections.size();
 
 		//TYPE
+		std::string_view typeStr{};
+
 		if (kType < size) {
-			if (const auto& typeStr = sections[kType]; !typeStr.empty()) {
+			if (typeStr = sections[kType]; !typeStr.empty()) {
 				type = DISTRIBUTION::GetType(typeStr);
 			}
 		}
 
 		if (type == DISTRIBUTION::TYPE::kNone) {
+			const auto keywordStr = kFormID < size ? std::string_view{ sections[kFormID] } : std::string_view{};
+			if (typeStr.empty()) {
+				REX::WARN("\t\t[{}] {} FAIL - missing type", *path, keywordStr);
+			} else {
+				REX::WARN("\t\t[{}] {} FAIL - invalid type ({})", *path, keywordStr, typeStr);
+			}
 			return;
 		}
 
@@ -90,6 +98,7 @@ namespace INI
 			}
 
 			STR::REPLACE_FIRST_INSTANCE(path, "Data\\KeywordItemDistributor\\", "");
+			const auto sharedPath = std::make_shared<const std::string>(path);
 
 			if (const auto values = ini.GetSection(""); values) {
 				for (auto& [key, entry] : *values) {
@@ -100,7 +109,7 @@ namespace INI
 							continue;
 						}
 
-						Data data(entryStr, path);
+						Data data(entryStr, sharedPath);
 						if (data.type == DISTRIBUTION::TYPE::kNone) {
 							continue;
 						}

@@ -23,15 +23,17 @@ namespace Keyword
 			{
 				const auto aIdx = getIndex(a);
 				const auto bIdx = getIndex(b);
-				if (aIdx >= 0 && bIdx >= 0) {
-					if (aIdx < bIdx) {
-						return true;
-					}
-					if (aIdx > bIdx) {
-						return false;
-					}
+
+				const bool aOrdered = aIdx >= 0;
+				const bool bOrdered = bIdx >= 0;
+				if (aOrdered != bOrdered) {
+					return aOrdered;  // ordered keywords first
 				}
-				return std::string_view{ a->GetFormEditorID() } < std::string_view{ b->GetFormEditorID() };
+				if (aOrdered) {
+					return aIdx < bIdx;
+				}
+
+				return std::string_view{ a->formEditorID } < std::string_view{ b->formEditorID };
 			}
 
 			[[nodiscard]] std::int32_t getIndex(const Keyword& kwd) const
@@ -104,17 +106,27 @@ namespace Keyword
 				return it != allKeywords.end() ? it->second : nullptr;
 			};
 
+			StringMap<RE::BGSKeyword*> containsKeywordCache{};
 			const auto containsKeyword = [&](const std::string& name) -> RE::BGSKeyword* {
+				if (const auto it = containsKeywordCache.find(name); it != containsKeywordCache.end()) {
+					return it->second;
+				}
+				RE::BGSKeyword* match{};
 				for (const auto& [keywordName, keyword] : allKeywords) {
 					if (keywordName.contains(name)) {
-						return keyword;
+						match = keyword;
+						break;
 					}
 				}
-				return nullptr;
+				containsKeywordCache.emplace(name, match);
+				return match;
 			};
 
 			const auto addDependencies = [&](RE::BGSKeyword* a_source, const FilterGroup<ResolvedFilter>& a_group, bool a_exactPass) {
 				for (const auto& rule : a_group) {
+					if (rule.stringType.get() == StringType::kModel) {
+						continue;
+					}				
 					std::visit(overload{
 								   [&](const ResolvedFilter& a_resolvedFilter) {
 									   if (!a_exactPass) {

@@ -30,9 +30,9 @@ struct RuleData
 template <>
 struct RuleData<ResolvedFilter>
 {
-	void SetStringData(const std::string& a_str)
+	void SetStringData(const std::string& a_str, bool a_isModelPath)
 	{
-		if (a_str.ends_with(".nif")) {
+		if (a_isModelPath) {
 			stringType = StringType::kModel;
 			return;
 		}
@@ -58,9 +58,10 @@ template <class T>
 struct FilterRule : RuleData<T>
 {
 	FilterRule() = default;
-	FilterRule(bool a_excludeModifier, bool a_partialModifier, const std::string& a_value) :
+	FilterRule(bool a_excludeModifier, bool a_partialModifier, const std::string& a_value, bool a_isModelPath) :
 		isValid(true),
-		excludeModifier(a_excludeModifier)
+		excludeModifier(a_excludeModifier),
+		isModelPath(a_isModelPath)
 	{
 		if (a_partialModifier) {
 			value = a_value;
@@ -72,10 +73,19 @@ struct FilterRule : RuleData<T>
 	FilterRule(const FilterRule<RawForm>& a_from, bool a_allFilter, std::size_t a_idx)
 		requires(std::is_same_v<T, ResolvedFilter>)
 		:
-		excludeModifier(a_from.excludeModifier)
+		excludeModifier(a_from.excludeModifier),
+		isModelPath(a_from.isModelPath)
 	{
 		std::visit(overload{
 					   [&](const RawForm& rawFilter) {
+						   if (isModelPath) { 
+							   ResolvedFilter modelFilter;
+							   modelFilter.filter = rawFilter.modNameOrEDID.value_or(ExactString{});
+							   modelFilter.isValid = true;
+							   RuleData<ResolvedFilter>::SetStringData(std::get<ExactString>(modelFilter.filter), true);
+							   value = std::move(modelFilter);
+							   return;
+						   }
 						   auto resolvedFilter = ResolvedFilter(rawFilter);
 						   if (!resolvedFilter.Valid()) {
 							   isValid = false;
@@ -88,13 +98,13 @@ struct FilterRule : RuleData<T>
 							   return;
 						   }
 						   if (const auto* str = std::get_if<ExactString>(&resolvedFilter.filter)) {
-							   RuleData<ResolvedFilter>::SetStringData(*str);
-							   resolvedFilter.filter = STR::TO_LOWER(*str); 
+							   RuleData<ResolvedFilter>::SetStringData(*str, false);
+							   resolvedFilter.filter = STR::TO_LOWER(*str);
 						   }
 						   value = resolvedFilter;
 					   },
 					   [&](const PartialString& a_str) {
-						   RuleData<ResolvedFilter>::SetStringData(a_str);
+						   RuleData<ResolvedFilter>::SetStringData(a_str, isModelPath);
 						   value = STR::TO_LOWER(a_str);
 					   } },
 			a_from.value);
@@ -127,7 +137,15 @@ struct FilterRule : RuleData<T>
 		std::visit(overload{
 					   [&](const ResolvedFilter& resolvedFilter) {
 						   std::visit(overload{
-										  [&](RE::TESForm*) { cost += 10; },
+										  [&](RE::TESForm* a_form) {
+											  if (a_form && a_form->Is(RE::FormType::FormList)) {
+												  cost += 30;
+											  } else if (a_form && a_form->Is(RE::FormType::Keyword)) {
+												  cost += 20;
+											  } else {
+												  cost += 10;
+											  }
+										  },
 										  [&](const RE::TESFile*) { cost += 20; },
 										  [&](const ExactString&) { calc_string_cost(false); } },
 							   resolvedFilter.filter);
@@ -163,6 +181,7 @@ struct FilterRule : RuleData<T>
 	// members
 	bool           isValid{ true };
 	bool           excludeModifier{ false };
+	bool           isModelPath{ false };
 	FilterValue<T> value{};
 };
 
@@ -224,8 +243,8 @@ struct DistributableFilterSet : FilterSet<ResolvedFilter>
 	bool Pass(ItemData& a_refData) const;
 
 	// members
-	bool                      isValid{ false };  //
-	std::vector<RE::TESForm*> dependencies{};    // used in sorting
+	bool isValid{ false };
+	//std::vector<RE::TESForm*> dependencies{};    // not actually used in sorting
 };
 
 struct Chance

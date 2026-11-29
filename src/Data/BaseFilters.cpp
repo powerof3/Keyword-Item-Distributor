@@ -15,11 +15,12 @@ ConfigFilterSet::ConfigFilterSet(const std::string& a_str)
 			filterEntry.erase(0, 1);  // Guard
 		}
 
-		if (STR::ICONTAINS(filterEntry, ".nif")) {
+ 	const bool isModelPath = icontains_fast(filterEntry, ".nif") || filterEntry.contains('\\') || filterEntry.contains('/');
+		if (isModelPath) {
 			RE::SanitizePath(filterEntry);
 		}
 
-		return FilterRule<RawForm>(topLevelModifier == '-', partialModifier, filterEntry);
+		return FilterRule<RawForm>(topLevelModifier == '-', partialModifier, filterEntry, isModelPath);
 	};
 
 	for (auto& entry : STR::SPLIT(a_str, ",")) {
@@ -54,14 +55,6 @@ DistributableFilterSet::DistributableFilterSet(const ConfigFilterSet& a_rawFilte
 
 	bool entryValid = true;
 
-	const auto add_dependency = [&](const FilterRule<ResolvedFilter>& a_rule) {
-		if (auto resolved = std::get_if<ResolvedFilter>(&a_rule.value)) {
-			if (auto form = resolved->GetDependentForm()) {
-				dependencies.push_back(form);
-			}
-		}
-	};
-
 	std::size_t rawMatch = 0;
 	std::size_t okMatch = 0;
 
@@ -84,7 +77,6 @@ DistributableFilterSet::DistributableFilterSet(const ConfigFilterSet& a_rawFilte
 			} else if (!isPartial) {
 				++okMatch;
 			}
-			add_dependency(toFilter);
 			ANY.emplace_back(std::move(toFilter));
 		}
 	}
@@ -105,7 +97,6 @@ DistributableFilterSet::DistributableFilterSet(const ConfigFilterSet& a_rawFilte
 		for (const auto& fromFilter : fromGroup) {
 			auto toFilter = FilterRule<ResolvedFilter>(fromFilter, true, i);
 			if (toFilter.Valid()) {
-				add_dependency(toFilter);
 				toGroup.emplace_back(std::move(toFilter));
 			}
 		}

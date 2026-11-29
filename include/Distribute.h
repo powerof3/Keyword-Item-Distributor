@@ -58,24 +58,25 @@ namespace Distribute
 		T*                  a_item,
 		KeywordDataVec&     a_keywords,
 		DistributedFormMap& a_distributedFormMap,
-		bool                a_hasExclusions)
+		bool                a_hasExclusions,
+		bool                a_recordForms)
 	{
 		distribute_impl(
 			a_item,
 			a_keywords,
 			a_hasExclusions,
 			[&](RE::BGSKeyword* a_keyword, T* a_item) {
-				a_distributedFormMap.emplace_or_visit(
-					a_keyword,
-					std::vector<RE::TESForm*>{ a_item },
-					[&](auto& a_entry) {
-						a_entry.second.push_back(a_item);
-					});
+				a_distributedFormMap.visit(a_keyword, [&](auto& a_entry) {
+					++a_entry.second.count;
+					if (a_recordForms) {
+						a_entry.second.forms.push_back(a_item);
+					}
+				});
 			});
 	}
 
 	template <class T>
-	void distribute(Distributable<T>& a_keywords, bool a_hasExclusions)
+	void distribute(Distributable<T>& a_keywords, bool a_hasExclusions, bool a_recordForms)
 	{
 		if (!a_keywords) {
 			return;
@@ -85,10 +86,15 @@ namespace Distribute
 		auto& forms = RE::TESDataHandler::GetSingleton()->GetFormArray<T>();
 		auto& distributedForms = a_keywords.GetDistributedForms();
 
+		distributedForms.reserve(keywords.size());
+		for (const auto& keywordData : keywords) {
+			distributedForms.try_emplace(keywordData.keyword);
+		}
+
 		std::for_each(std::execution::par, forms.begin(), forms.end(),
 			[&](T* item) {
 				if (item) {
-					distribute(item, keywords, distributedForms, a_hasExclusions);
+					distribute(item, keywords, distributedForms, a_hasExclusions, a_recordForms);
 				}
 			});
 	}
@@ -122,9 +128,9 @@ namespace Distribute
 				};
 
 				if (!distributedForms.cvisit(keyword, [&](const auto& entry) {
-						log_keyword_count_impl(entry.second.size());
+						log_keyword_count_impl(entry.second.count);
 						if (a_enableVerboseLogging) {
-							for (const auto& form : entry.second) {
+							for (const auto& form : entry.second.forms) {
 								if (form) {
 									REX::INFO("\t\t{}", log_form(form));
 								}

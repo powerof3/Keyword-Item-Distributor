@@ -98,7 +98,7 @@ ResolvedFilter::ResolvedFilter(const RawForm& a_id)
 			if (auto filterForm = RE::TESForm::LookupByEditorID(*mModName)) {
 				filter = filterForm;
 			} else {
-				if (auto keyword = Cache::FindKeyword(*mModName)) {
+				if (auto keyword = Cache::FindKeyword(*mModName, true)) {
 					filter = keyword;
 				} else {
 					filter = *mModName; // string value
