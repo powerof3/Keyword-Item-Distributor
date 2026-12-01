@@ -8,7 +8,7 @@ namespace RE
 
 		static const boost::regex slashPattern(R"(/+|\\+)");
 		static const boost::regex leadingSlashPattern(R"(^\\+)");
-		static const boost::regex meshesPattern(R"(.*?[^\s]meshes\\|^meshes\\)", boost::regex::icase);
+		static const boost::regex meshesPattern(R"(.*?[^\s]meshes\\|^meshes\\)");
 
 		a_string = boost::regex_replace(a_string, slashPattern, R"(\)");
 		a_string = boost::regex_replace(a_string, leadingSlashPattern, "");

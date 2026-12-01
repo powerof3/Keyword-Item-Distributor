@@ -77,7 +77,7 @@ namespace INI
 				return { false, false };
 			}
 			
-			REX::WARN("No .ini files with _KID suffix were found within the Data folder, aborting...");
+			REX::WARN("No .ini files with _KID suffix were found in Data\\KeywordItemDistributor folder, aborting...");
 			return { false, false };
 		}
 
