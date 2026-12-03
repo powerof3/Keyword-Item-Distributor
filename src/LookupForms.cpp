@@ -46,6 +46,8 @@ namespace Forms
 			a_distributable.LookupForms();
 		});
 
+		RE::ClearFileCache();
+
 		REX::INFO("Resolution");
 
 		bool empty = true;

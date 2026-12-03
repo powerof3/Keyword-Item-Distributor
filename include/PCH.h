@@ -96,8 +96,8 @@ struct istring_cmp
 };
 
 template <class D>
-using StringMap = Map<std::string, D, string_hash>;
-using StringSet = Set<std::string, string_hash>;
+using StringMap = Map<std::string, D, string_hash,std::equal_to<>>;
+using StringSet = Set<std::string, string_hash, std::equal_to<>>;
 template <class D>
 using IStringMap = Map<std::string, D, istring_hash, istring_cmp>;
 using IStringSet = Set<std::string, istring_hash, istring_cmp>;

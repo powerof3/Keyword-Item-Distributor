@@ -4,14 +4,14 @@ namespace Cache
 {
 	RE::BGSKeyword* FindKeyword(const std::string& a_edid, bool a_skipEDID)
 	{
+		if (const auto it = addedKeywords.find(a_edid); it != addedKeywords.end()) {			
+			return it->second;
+		}
+
 		if (!a_skipEDID) {
 			if (const auto keyword = RE::TESForm::LookupByEditorID<RE::BGSKeyword>(a_edid)) {
 				return keyword;
 			}
-		}
-
-		if (const auto it = addedKeywords.find(a_edid); it != addedKeywords.end()) {
-			return it->second;
 		}
 
 		return nullptr;

@@ -11,5 +11,6 @@ set(sources ${sources}
 	src/LookupConfigs.cpp
 	src/LookupForms.cpp
 	src/PCH.cpp
+	src/RE.cpp
 	src/main.cpp
 )

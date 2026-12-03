@@ -66,7 +66,7 @@ RE::BGSKeyword* RawForm::to_keyword() const
 
 	if (mFormID) {
 		keyword = mModName ?
-		              dataHandler->LookupForm<RE::BGSKeyword>(*mFormID, *mModName) :
+		              RE::LookupForm<RE::BGSKeyword>(*mFormID, *mModName) :
 		              RE::TESForm::LookupByID<RE::BGSKeyword>(*mFormID);
 	} else if (mModName) {
 		keyword = Cache::FindKeyword(*mModName);
@@ -85,15 +85,14 @@ RE::BGSKeyword* RawForm::to_keyword() const
 ResolvedFilter::ResolvedFilter(const RawForm& a_id)
 {
 	auto [mIsMod, mFormID, mModName] = a_id.GetMergedIDs();
-	auto dataHandler = RE::TESDataHandler::GetSingleton();
 
 	if (mFormID) {
 		filter = mModName ?
-		                dataHandler->LookupForm(*mFormID, *mModName) :
-		                RE::TESForm::LookupByID(*mFormID);
+		             RE::LookupForm(*mFormID, *mModName) :
+		             RE::TESForm::LookupByID(*mFormID);
 	} else if (mModName) {
 		if (mIsMod) {
-			filter = dataHandler->LookupModByName(*mModName);
+			filter = RE::LookupModByName(*mModName);
 		} else {
 			if (auto filterForm = RE::TESForm::LookupByEditorID(*mModName)) {
 				filter = filterForm;
@@ -101,7 +100,7 @@ ResolvedFilter::ResolvedFilter(const RawForm& a_id)
 				if (auto keyword = Cache::FindKeyword(*mModName, true)) {
 					filter = keyword;
 				} else {
-					filter = *mModName; // string value
+					filter = *mModName;  // string value
 				}
 			}
 		}

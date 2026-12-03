@@ -2,29 +2,20 @@
 
 namespace RE
 {
-	inline void SanitizePath(std::string& a_string)
+	void SanitizePath(std::string& a_string);
+
+	RE::EffectSetting* GetCostliestMGEF(RE::TESForm* a_form);
+
+	const TESFile* LookupModByName(std::string_view a_modName);
+	FormID         LookupFormID(FormID a_rawFormID, std::string_view a_modName);
+	TESForm*       LookupForm(FormID a_rawFormID, std::string_view a_modName);
+
+	template <class T>
+	T* LookupForm(FormID a_rawFormID, std::string_view a_modName)
 	{
-		a_string = STR::TO_LOWER(a_string);
-
-		static const boost::regex slashPattern(R"(/+|\\+)");
-		static const boost::regex leadingSlashPattern(R"(^\\+)");
-		static const boost::regex meshesPattern(R"(.*?[^\s]meshes\\|^meshes\\)");
-
-		a_string = boost::regex_replace(a_string, slashPattern, R"(\)");
-		a_string = boost::regex_replace(a_string, leadingSlashPattern, "");
-		a_string = boost::regex_replace(a_string, meshesPattern, "");
+		auto form = LookupForm(a_rawFormID, a_modName);
+		return form && form->Is(T::FORMTYPE) ? static_cast<T*>(form) : nullptr;
 	}
 
-	inline RE::EffectSetting* GetCostliestMGEF(RE::TESForm* a_form)
-	{
-		if (a_form) {
-			if (const auto magicItem = a_form->As<RE::MagicItem>()) {
-				auto effect = magicItem->GetCostliestEffectItem();
-				if (const auto mgef = effect ? effect->baseEffect : nullptr) {
-					return mgef;
-				}
-			}
-		}
-		return nullptr;
-	}
+	void ClearFileCache();
 }
