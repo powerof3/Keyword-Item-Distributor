@@ -150,7 +150,7 @@ inline std::ostream& operator<<(std::ostream& os, const RE::TESForm* form)
 	return os;
 }
 
-// BSFixedString contains is slow for some reason
+// BSFixedString contains is slow since it use strnicmp
 inline bool icontains_fast(std::string_view a_str, std::string_view a_substr)
 {
 	constexpr auto ascii_lower = [](unsigned char c) {

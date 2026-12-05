@@ -15,7 +15,7 @@ ConfigFilterSet::ConfigFilterSet(const std::string& a_str)
 			filterEntry.erase(0, 1);  // Guard
 		}
 
- 	const bool isModelPath = icontains_fast(filterEntry, ".nif") || filterEntry.contains('\\') || filterEntry.contains('/');
+		const bool isModelPath = filterEntry.contains(".nif") || filterEntry.contains(".NIF") || filterEntry.contains('\\') || filterEntry.contains('/');
 		if (isModelPath) {
 			RE::SanitizePath(filterEntry);
 		}
