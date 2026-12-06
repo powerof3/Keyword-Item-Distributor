@@ -43,7 +43,7 @@ const std::string& ItemData::GetModel() const
 RE::EffectSetting* ItemData::GetEffectMGEF() const
 {
 	if (!cacheMGEF) {
-		if ((effectMGEF = GetCostliestMGEF(item)) == nullptr) {
+		if (effectMGEF = GetCostliestMGEF(item); effectMGEF == nullptr) {
 			if (const auto book = item->As<RE::TESObjectBOOK>()) {
 				effectMGEF = GetCostliestMGEF(book->GetSpell());
 
@@ -328,12 +328,12 @@ bool ItemData::MatchesActorValue(RE::ActorValue a_av) const
 
 bool ItemData::MatchesArchetype(RE::EffectArchetype a_archetype) const
 {
-	if (auto mgef = item->As<RE::EffectSetting>()) {
-		return mgef->data.archetype == a_archetype;
-	} else if (mgef = GetCostliestMGEF(item); mgef) {
-		return mgef->data.archetype == a_archetype;
+	auto mgef = item->As<RE::EffectSetting>();
+	if (!mgef) {
+		mgef = GetCostliestMGEF(item);
 	}
-	return false;
+
+	return mgef && mgef->data.archetype == a_archetype;
 }
 
 bool ItemData::HasKeyword(RE::BGSKeyword* a_keyword) const

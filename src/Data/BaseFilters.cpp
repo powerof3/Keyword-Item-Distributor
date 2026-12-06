@@ -1,7 +1,7 @@
-#include "Data\BaseFilters.h"
+#include "Data/BaseFilters.h"
 
-#include "Data\ItemData.h"
-#include "Data\Traits.h"
+#include "Data/ItemData.h"
+#include "Data/Traits.h"
 #include "RE.h"
 
 ConfigFilterSet::ConfigFilterSet(const std::string& a_str)

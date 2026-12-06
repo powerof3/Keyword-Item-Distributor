@@ -81,7 +81,7 @@ namespace INI
 			return { false, false };
 		}
 
-		REX::INFO("{} matching inis found", configs.size());
+		REX::INFO("{} matching inis found...", configs.size());
 
 		bool shouldLogErrors{ false };
 

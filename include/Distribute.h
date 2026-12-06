@@ -65,11 +65,11 @@ namespace Distribute
 			a_item,
 			a_keywords,
 			a_hasExclusions,
-			[&](RE::BGSKeyword* a_keyword, T* a_item) {
+			[&](RE::BGSKeyword* a_keyword, T* b_item) {
 				a_distributedFormMap.visit(a_keyword, [&](auto& a_entry) {
 					++a_entry.second.count;
 					if (a_recordForms) {
-						a_entry.second.forms.push_back(a_item);
+						a_entry.second.forms.push_back(b_item);
 					}
 				});
 			});

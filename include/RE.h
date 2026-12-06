@@ -4,7 +4,7 @@ namespace RE
 {
 	void SanitizePath(std::string& a_string);
 
-	RE::EffectSetting* GetCostliestMGEF(RE::TESForm* a_form);
+	EffectSetting* GetCostliestMGEF(TESForm* a_form);
 
 	const TESFile* LookupModByName(std::string_view a_modName);
 	FormID         LookupFormID(FormID a_rawFormID, std::string_view a_modName);

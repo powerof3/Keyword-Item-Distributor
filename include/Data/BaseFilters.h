@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Data\FormData.h"
+#include "Data/FormData.h"
 
-struct ItemData;
+class ItemData;
 class Traits;
 
 namespace filter

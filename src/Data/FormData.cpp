@@ -1,6 +1,5 @@
 #include "Data/FormData.h"
 
-#include "Data\BaseFilters.h"
 #include "RE.h"
 
 RawForm::RawForm(const std::string& a_str)

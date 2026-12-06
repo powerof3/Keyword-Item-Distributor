@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Data\EnumDefs.h"
-#include "Data\Ranges.h"
+#include "Data/EnumDefs.h"
+#include "Data/Ranges.h"
 
 using ExactString = std::string;
 

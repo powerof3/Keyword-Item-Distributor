@@ -42,7 +42,7 @@ namespace MessageHandler
 					if (Forms::LookupForms()) {
 						Forms::LogFormLookup();
 						timer.Stop();
-						REX::INFO("Form lookup took {}/{}", timer.GetDurationString_us(), timer.GetDurationString_ms());
+						REX::INFO("Form lookup took {}", timer.GetDurationStringMin());
 
 						ExclusiveGroups::Manager::GetSingleton()->LookupExclusiveGroups();
 						ExclusiveGroups::Manager::GetSingleton()->LogExclusiveGroupsLookup();
@@ -52,7 +52,7 @@ namespace MessageHandler
 						timer.Stop();
 
 						REX::INFO("{:*^50}", "STATS");
-						REX::INFO("Distribution took {}/{}", timer.GetDurationString_us(), timer.GetDurationString_ms());
+						REX::INFO("Distribution took {}", timer.GetDurationStringMin());
 					} else {
 						REX::ERROR("No valid keywords found in configs. Distribution will be skipped.");
 					}

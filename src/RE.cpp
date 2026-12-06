@@ -28,7 +28,7 @@ namespace RE
 		return nullptr;
 	}
 
-	inline static StringMap<const RE::TESFile*> fileCache;
+	inline static StringMap<const TESFile*> fileCache;
 
 	const TESFile* LookupModByName(std::string_view a_modName)
 	{

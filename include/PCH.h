@@ -10,13 +10,13 @@
 #include "SKSE/SKSE.h"
 
 #include <MergeMapperPluginAPI.h>
+#include <boost/regex.hpp>
 #include <boost/unordered/concurrent_flat_map.hpp>
 #include <boost/unordered/unordered_flat_map.hpp>
 #include <boost/unordered/unordered_flat_set.hpp>
 #include <frozen/bits/elsa_std.h>
 #include <frozen/unordered_map.h>
 #include <spdlog/sinks/basic_file_sink.h>
-#include <boost/regex.hpp>
 
 #include "SimpleINI.h"
 
@@ -54,16 +54,21 @@ using ConcurrentMap = boost::concurrent_flat_map<K, D, H, KEqual>;
 
 struct string_hash
 {
-	using is_transparent = void;  // enable heterogeneous overloads
+	using is_transparent = void;
 
-	std::size_t operator()(const std::string& str) const
+	std::size_t operator()(const char* str) const
 	{
-		return boost::hash<std::string>()(str);
+		return boost::hash<std::string_view>{}(str);
 	}
 
 	std::size_t operator()(std::string_view str) const
 	{
-		return boost::hash<std::string_view>()(str);
+		return boost::hash<std::string_view>{}(str);
+	}
+
+	std::size_t operator()(const std::string& str) const
+	{
+		return boost::hash<std::string>{}(str);
 	}
 };
 
@@ -96,7 +101,7 @@ struct istring_cmp
 };
 
 template <class D>
-using StringMap = Map<std::string, D, string_hash,std::equal_to<>>;
+using StringMap = Map<std::string, D, string_hash, std::equal_to<>>;
 using StringSet = Set<std::string, string_hash, std::equal_to<>>;
 template <class D>
 using IStringMap = Map<std::string, D, istring_hash, istring_cmp>;
