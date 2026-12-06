@@ -6,6 +6,10 @@ namespace RE
 	{
 		a_string = STR::TO_LOWER(a_string);
 
+		if (!a_string.contains('/') && !a_string.contains("\\\\") && !a_string.starts_with('\\') && !a_string.contains("meshes\\")) {
+			return;
+		}
+		
 		static const boost::regex slashPattern(R"(/+|\\+)");
 		static const boost::regex leadingSlashPattern(R"(^\\+)");
 		static const boost::regex meshesPattern(R"(.*?[^\s]meshes\\|^meshes\\)");

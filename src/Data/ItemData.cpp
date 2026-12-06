@@ -33,7 +33,7 @@ const std::string& ItemData::GetModel() const
 {
 	if (!cacheModel) {
 		if (const auto tesModel = item->As<RE::TESModel>()) {
-			model = STR::TO_LOWER(tesModel->GetModel());
+			model = STR::TO_LOWER(tesModel->GetModel()); // xedit doesn't sanitize paths but probably ok
 		}
 		cacheModel = true;
 	}
