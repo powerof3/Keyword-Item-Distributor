@@ -58,13 +58,13 @@ template <class T>
 struct FilterRule : RuleData<T>
 {
 	FilterRule() = default;
-	FilterRule(bool a_excludeModifier, bool a_partialModifier, const std::string& a_value, bool a_isModelPath) :
+	FilterRule(bool a_excludeModifier, bool a_partialModifier, std::string a_value, bool a_isModelPath) :
 		isValid(true),
 		excludeModifier(a_excludeModifier),
 		isModelPath(a_isModelPath)
 	{
 		if (a_partialModifier) {
-			value = a_value;
+			value = std::move(a_value);
 		} else {
 			value = T(a_value);
 		}
@@ -78,15 +78,7 @@ struct FilterRule : RuleData<T>
 	{
 		std::visit(overload{
 					   [&](const RawForm& rawFilter) {
-						   if (isModelPath) { 
-							   ResolvedFilter modelFilter;
-							   modelFilter.filter = rawFilter.modNameOrEDID.value_or(ExactString{});
-							   modelFilter.isValid = true;
-							   RuleData<ResolvedFilter>::SetStringData(std::get<ExactString>(modelFilter.filter), true);
-							   value = std::move(modelFilter);
-							   return;
-						   }
-						   auto resolvedFilter = ResolvedFilter(rawFilter);
+						   auto resolvedFilter = ResolvedFilter(rawFilter, isModelPath);
 						   if (!resolvedFilter.Valid()) {
 							   isValid = false;
 							   const auto tag = a_allFilter ? std::format("ALL #{}", a_idx) : "ANY";
@@ -98,10 +90,10 @@ struct FilterRule : RuleData<T>
 							   return;
 						   }
 						   if (const auto* str = std::get_if<ExactString>(&resolvedFilter.filter)) {
-							   RuleData<ResolvedFilter>::SetStringData(*str, false);
+							   RuleData<ResolvedFilter>::SetStringData(*str, resolvedFilter.isModel);
 							   resolvedFilter.filter = STR::TO_LOWER(*str);
 						   }
-						   value = resolvedFilter;
+						   value = std::move(resolvedFilter);
 					   },
 					   [&](const PartialString& a_str) {
 						   RuleData<ResolvedFilter>::SetStringData(a_str, isModelPath);
@@ -110,7 +102,7 @@ struct FilterRule : RuleData<T>
 			a_from.value);
 	}
 
-	bool Valid() { return isValid; }
+	bool Valid() const { return isValid; }
 
 	// sort filter according to how expensive it is
 	// TESForm* / enum checks first

@@ -28,7 +28,7 @@ private:
 struct ResolvedFilter
 {
 	ResolvedFilter() = default;
-	explicit ResolvedFilter(const RawForm& a_id);
+	explicit ResolvedFilter(const RawForm& a_id, bool a_isModel = false);
 
 	bool Valid() const { return isValid; }
 
@@ -41,6 +41,7 @@ struct ResolvedFilter
 	std::variant<RE::TESForm*, const RE::TESFile*, ExactString> filter{};
 	std::optional<RE::FormType>                                 formType{};
 	bool                                                        isValid{ false };
+	bool                                                        isModel{ false };
 };
 
 // formatting

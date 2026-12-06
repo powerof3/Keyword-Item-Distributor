@@ -7,20 +7,22 @@
 ConfigFilterSet::ConfigFilterSet(const std::string& a_str)
 {
 	constexpr auto get_filter = [](std::string& entry) {
-		auto  topLevelModifier = (entry[0] == '+' || entry[0] == '-') ? entry[0] : '+';  // -*Guard
-		auto& filterEntry = (topLevelModifier == entry[0]) ? entry.erase(0, 1) : entry;  // *Guard
-		bool  partialModifier = !filterEntry.empty() && filterEntry[0] == '*';
+		const bool excludeModifier = entry[0] == '-';  // -*Guard
+		if (excludeModifier) {
+			entry.erase(0, 1);  // *Guard
+		}
 
+		const bool partialModifier = !entry.empty() && entry[0] == '*';
 		if (partialModifier) {
-			filterEntry.erase(0, 1);  // Guard
+			entry.erase(0, 1);  // Guard
 		}
 
-		const bool isModelPath = filterEntry.contains(".nif") || filterEntry.contains(".NIF") || filterEntry.contains('\\') || filterEntry.contains('/');
+		const bool isModelPath = entry.contains(".nif") || entry.contains(".NIF") || entry.contains('\\') || entry.contains('/');
 		if (isModelPath) {
-			RE::SanitizePath(filterEntry);
+			RE::SanitizePath(entry);
 		}
 
-		return FilterRule<RawForm>(topLevelModifier == '-', partialModifier, filterEntry, isModelPath);
+		return FilterRule<RawForm>(excludeModifier, partialModifier, std::move(entry), isModelPath);
 	};
 
 	for (auto& entry : STR::SPLIT(a_str, ",")) {

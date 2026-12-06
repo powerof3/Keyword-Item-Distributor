@@ -47,6 +47,8 @@ namespace MessageHandler
 						ExclusiveGroups::Manager::GetSingleton()->LookupExclusiveGroups();
 						ExclusiveGroups::Manager::GetSingleton()->LogExclusiveGroupsLookup();
 
+						RE::ClearFileCache();
+
 						timer.Start();
 						Distribute::AddKeywords();
 						timer.Stop();

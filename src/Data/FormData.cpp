@@ -81,8 +81,15 @@ RE::BGSKeyword* RawForm::to_keyword() const
 	return keyword;
 }
 
-ResolvedFilter::ResolvedFilter(const RawForm& a_id)
+ResolvedFilter::ResolvedFilter(const RawForm& a_id, bool a_isModel):
+	isModel(a_isModel)
 {
+	if (isModel) {
+		filter = a_id.modNameOrEDID.value_or(ExactString{});
+		isValid = true;
+		return;
+	}
+
 	auto [mIsMod, mFormID, mModName] = a_id.GetMergedIDs();
 
 	if (mFormID) {

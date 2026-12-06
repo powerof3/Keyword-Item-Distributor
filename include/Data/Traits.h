@@ -451,7 +451,7 @@ public:
 		}
 		if (actorValue) {
 			const auto taughtSpell = book->GetSpell();
-			if (book->GetSkill() != *actorValue && (taughtSpell && AV::GetAssociatedSkill(taughtSpell) != *actorValue)) {
+			if (book->GetSkill() != *actorValue && (!taughtSpell || AV::GetAssociatedSkill(taughtSpell) != *actorValue)) {
 				return false;
 			}
 		}
