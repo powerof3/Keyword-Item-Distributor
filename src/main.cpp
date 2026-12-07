@@ -7,36 +7,41 @@
 
 namespace MessageHandler
 {
-	bool shouldLookupForms{ false };
-	bool shouldLogErrors{ false };
+	INI::LookupResult lookupResult{};
 
 	void MessageHandler(SKSE::MessagingInterface::Message* a_message)
 	{
 		switch (a_message->type) {
 		case SKSE::MessagingInterface::kPostLoad:
 			{
-				std::tie(shouldLookupForms, shouldLogErrors) = INI::GetConfigs();
-				Hooks::Install();
-				if (shouldLookupForms) {
+				lookupResult = INI::GetConfigs();
+				if (lookupResult.shouldLookupForms) {
+					Hooks::Install();
 					Settings::GetSingleton()->LoadSettings();
 				}
 			}
 			break;
 		case SKSE::MessagingInterface::kPostPostLoad:
 			{
-				REX::INFO("{:*^50}", "MERGES");
-				MergeMapperPluginAPI::GetMergeMapperInterface001();  // Request interface
-				if (g_mergeMapperInterface) {                        // Use Interface
-					const auto version = g_mergeMapperInterface->GetBuildNumber();
-					REX::INFO("Got MergeMapper interface buildnumber {}", version);
-				} else {
-					REX::INFO("INFO - MergeMapper not detected");
+				if (lookupResult.shouldLookupForms) {
+					REX::INFO("{:*^50}", "MERGES");
+					MergeMapperPluginAPI::GetMergeMapperInterface001();  // Request interface
+					if (g_mergeMapperInterface) {                        // Use Interface
+						const auto version = g_mergeMapperInterface->GetBuildNumber();
+						REX::INFO("Got MergeMapper interface buildnumber {}", version);
+					} else {
+						REX::INFO("INFO - MergeMapper not detected");
+					}
 				}
 			}
 			break;
 		case SKSE::MessagingInterface::kDataLoaded:
 			{
-				if (shouldLookupForms) {
+				if (lookupResult.ShowOldFolderWarning()) {
+					return;
+				}
+
+				if (lookupResult.shouldLookupForms) {
 					REX::FTimer timer;
 					timer.Start();
 					if (Forms::LookupForms()) {
@@ -68,7 +73,7 @@ namespace MessageHandler
 				const SKSE::ModCallbackEvent modEvent{ "KID_KeywordDistributionDone", {}, 0.0f, nullptr };
 				SKSE::GetModCallbackEventSource()->SendEvent(&modEvent);
 
-				if (shouldLogErrors) {
+				if (lookupResult.shouldLogErrors) {
 					const auto error = std::format("[KID] Errors found when reading configs. Check {}.log in {} for more info\n", Version::PROJECT, SKSE::log::log_directory()->string());
 					RE::ConsoleLog::GetSingleton()->Print(error.c_str());
 				}

@@ -29,8 +29,17 @@ namespace INI
 	};
 	using DataVec = std::vector<Data>;
 
-	std::pair<bool, bool> GetConfigs();
-	bool                  ShowOldFolderWarning(std::string_view a_mod, std::string_view a_folder, std::string_view a_suffix);
+	struct LookupResult
+	{
+		bool HasOldConfigs();
+		bool ShowOldFolderWarning() const;
+		
+		bool                     shouldLookupForms{ false };
+		bool                     shouldLogErrors{ false };
+		std::vector<std::string> oldConfigs{};
+	};
+
+	LookupResult GetConfigs();
 
 	inline std::map<DISTRIBUTION::TYPE, DataVec> INIs{};
 }

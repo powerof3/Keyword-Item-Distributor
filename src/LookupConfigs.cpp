@@ -66,24 +66,23 @@ namespace INI
 		}
 	}
 
-	std::pair<bool, bool> GetConfigs()
+	LookupResult GetConfigs()
 	{
 		REX::INFO("{:*^50}", "INI");
 
+		LookupResult             result{};
 		std::vector<std::string> configs = distribution::get_configs(R"(Data\KeywordItemDistributor)", "_KID"sv);
 
 		if (configs.empty()) {
-			if (ShowOldFolderWarning("Keyword Item Distributor", "KeywordItemDistributor", "_KID")) {
-				return { false, false };
+			if (result.HasOldConfigs()) {
+				return result;
 			}
-			
+
 			REX::WARN("No .ini files with _KID suffix were found in Data\\KeywordItemDistributor folder, aborting...");
-			return { false, false };
+			return result;
 		}
 
 		REX::INFO("{} matching inis found...", configs.size());
-
-		bool shouldLogErrors{ false };
 
 		for (auto& path : configs) {
 			REX::INFO("\tINI : {}", path);
@@ -118,47 +117,61 @@ namespace INI
 
 					} catch (...) {
 						REX::ERROR("\t\tFailed to parse entry [Keyword = {}]", entry);
-						shouldLogErrors = true;
+						result.shouldLogErrors = true;
 					}
 				}
 			}
 		}
 
-		return { true, shouldLogErrors };
+		result.shouldLookupForms = true;
+		return result;
 	}
 
-	bool ShowOldFolderWarning(std::string_view a_mod, std::string_view a_folder, std::string_view a_suffix)
+	bool LookupResult::HasOldConfigs()
 	{
-		auto oldConfigs = distribution::get_configs(R"(Data\)", a_suffix);
+		oldConfigs = distribution::get_configs(R"(Data\)", "_KID");
+		
+		if (oldConfigs.empty()) {
+			return false;
+		}
+
+		REX::WARN("Keyword Item Distributor: {} _KID INI(s) in Data not loaded. Move them to Data\\KeywordItemDistributor", oldConfigs.size());
+		for (const auto& config : oldConfigs) {
+			REX::WARN("\t{}", config);
+		}
+		REX::WARN("Distribution will be skipped");
+
+		return true;
+	}
+
+	bool LookupResult::ShowOldFolderWarning() const
+	{
 		if (!oldConfigs.empty()) {
-			class ResultCallback : public RE::IMessageBoxCallback
-			{
-			public:
-				void operator()(std::uint8_t a_button) override
+			SKSE::GetTaskInterface()->AddTask([this]() {
+				class ResultCallback : public RE::IMessageBoxCallback
 				{
-					if (a_button == 1) {
-						REX::W32::TerminateProcess(REX::W32::GetCurrentProcess(), EXIT_FAILURE);  // Main->quitGame has a weird delay
+				public:
+					void operator()(std::uint8_t a_button) override
+					{
+						if (a_button == 1) {
+							REX::W32::TerminateProcess(REX::W32::GetCurrentProcess(), EXIT_FAILURE);  // Main->quitGame has a weird delay
+						}
 					}
-				}
-			};
+				};
 
-			const auto count = oldConfigs.size();
-			auto       message = std::format(
-				"{}\n\n"
-				"Found {} {}.ini config(s) in the Data folder. {} {} only loads configs from Data\\{}.\n\n"
-				"Move them to Data\\{}, or install powerofthree's Config Updater (MO2 plugin or Vortex extension) to move them automatically.",
-				a_mod, count, a_suffix, a_mod, Version::NAME, a_folder, a_folder);
+				const auto count = oldConfigs.size();
+				auto       message = std::format(
+					"Keyword Item Distributor\n\n"
+					"Found {} _KID.ini config(s) in the Data folder. Keyword Item Distributor {} only loads configs from Data\\KeywordItemDistributor.\n\n"
+					"Move them to Data\\KeywordItemDistributor, or install powerofthree's Config Updater (MO2 plugin or Vortex extension) to move them automatically.",
+					count, Version::NAME);
 
-			REX::WARN("{}: {} {} INI(s) in Data not loaded. Move them to Data\\{}:", a_mod, count, a_suffix, a_folder);
-			for (const auto& config : oldConfigs) {
-				REX::WARN("\t{}", config);
-			}
+				RE::BSString               gameMessage{ message };
+				RE::BSTArray<RE::BSString> buttons{ *"sOk"_gs, *"sExitGameAffirm"_gs };
 
-			RE::BSString               gameMessage{ message };
-			RE::BSTArray<RE::BSString> buttons{ *"sOk"_gs, *"sExitGameAffirm"_gs };
-
-			const RE::BSTSmartPointer<RE::IMessageBoxCallback> callback{ RE::make_smart<ResultCallback>() };
-			RE::MessageBoxMenu::Create(gameMessage, callback, 0, RE::WARNING_TYPES::kInGameMessage, RE::UI_DEPTH_PRIORITY::kMessage, buttons);
+				const RE::BSTSmartPointer<RE::IMessageBoxCallback> callback{ RE::make_smart<ResultCallback>() };
+				RE::MessageBoxMenu::Create(gameMessage, callback, 0, RE::WARNING_TYPES::kInGameMessage, RE::UI_DEPTH_PRIORITY::kMessage, buttons);
+			});
 
 			return true;
 		}
