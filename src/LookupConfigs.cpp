@@ -144,7 +144,7 @@ namespace INI
 		return true;
 	}
 
-	bool LookupResult::ShowOldFolderWarning() const
+	void LookupResult::ShowOldFolderWarning() const
 	{
 		if (!oldConfigs.empty()) {
 			SKSE::GetTaskInterface()->AddTask([this]() {
@@ -172,10 +172,6 @@ namespace INI
 				const RE::BSTSmartPointer<RE::IMessageBoxCallback> callback{ RE::make_smart<ResultCallback>() };
 				RE::MessageBoxMenu::Create(gameMessage, callback, 0, RE::WARNING_TYPES::kInGameMessage, RE::UI_DEPTH_PRIORITY::kMessage, buttons);
 			});
-
-			return true;
 		}
-
-		return false;
 	}
 }

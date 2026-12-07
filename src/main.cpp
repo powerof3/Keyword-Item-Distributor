@@ -37,9 +37,7 @@ namespace MessageHandler
 			break;
 		case SKSE::MessagingInterface::kDataLoaded:
 			{
-				if (lookupResult.ShowOldFolderWarning()) {
-					return;
-				}
+				lookupResult.ShowOldFolderWarning();
 
 				if (lookupResult.shouldLookupForms) {
 					REX::FTimer timer;

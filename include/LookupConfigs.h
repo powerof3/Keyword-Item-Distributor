@@ -32,7 +32,7 @@ namespace INI
 	struct LookupResult
 	{
 		bool HasOldConfigs();
-		bool ShowOldFolderWarning() const;
+		void ShowOldFolderWarning() const;
 		
 		bool                     shouldLookupForms{ false };
 		bool                     shouldLogErrors{ false };
